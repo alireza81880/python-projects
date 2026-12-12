@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h5>داشبورد استاد</h5>
+<form method="POST" action="{{ url_for('mark_attendance') }}">
+  <div class="row mb-3">
+    <div class="col-md-3">
+      <input type="text" name="student_id" placeholder="شماره دانشجویی" class="form-control" required>
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select" required>
+        <option value="حاضر">حاضر</option>
+        <option value="غایب">غایب</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <input type="number" name="exam_score" step="0.01" placeholder="نمره امتحان (اختیاری)" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-primary w-100">ثبت</button>
+    </div>
+  </div>
+</form>
+
+<a href="{{ url_for('attendance_table') }}" class="btn btn-outline-secondary">جدول حضور</a>
+<a href="{{ url_for('search_attendance') }}" class="btn btn-outline-secondary">جستجوی دانشجو</a>
+<a href="{{ url_for('all_attendance') }}" class="btn btn-outline-secondary">مشاهده همه</a>
+<a href="{{ url_for('logout') }}" class="btn btn-danger float-end">خروج</a>
+{% endblock %}

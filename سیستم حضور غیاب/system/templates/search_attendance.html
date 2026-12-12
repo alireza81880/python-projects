@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<h5>جستجوی حضور دانشجو</h5>
+<form method="POST">
+  <div class="input-group mb-3">
+    <input type="text" name="student_id" placeholder="شماره دانشجویی" class="form-control" required>
+    <button class="btn btn-primary" type="submit">جستجو</button>
+  </div>
+</form>
+{% endblock %}

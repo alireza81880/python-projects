@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<h5>نتایج حضور برای دانشجو {{ student_id }}</h5>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>تاریخ</th>
+      <th>وضعیت</th>
+      <th>نمره امتحان</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in records %}
+    <tr>
+      <td>{{ r.date }}</td>
+      <td>{{ r.status }}</td>
+      <td>{{ r.exam_score if r.exam_score else '-' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
