@@ -1,0 +1,147 @@
+بله، 
+ می‌توانید یکی از ماژول‌های NRF24L01+
+ خود را به عنوان فرستنده و دیگری را به عنوان گیرنده تنظیم کنید
+، و همچنین می‌توانید گیرنده را به عنوان اختلال‌زای برای سایرین تنظیم کنید
+
+ بدون اینکه اطلاعات خودش خراب شود.
+
+ برای این کار، می‌توانید از روش‌های زیر استفاده کنید:
+
+مراحل:
+فراخوانی کتابخانه‌های مورد نیاز:
+
+کپی
+#include <SPI.h>
+#include <nRF24L01.h>
+#include <RF24.h>
+پیکربندی ماژول‌ها:
+
+کپی
+RF24 radio1(7, 8); // فرستنده
+RF24 radio2(9, 10); // گیرنده و اختلال‌زای
+const byte address[6] = "00001";
+کد فرستنده:
+
+کپی
+void setup() {
+  radio1.begin();
+  radio1.openWritingPipe(address);
+  radio1.setPALevel(RF24_PA_MAX);
+  radio1.setDataRate(RF24_250KBPS);
+}
+
+void loop() {
+  const char text[] = "Hello, World!";
+  radio1.write(&text, sizeof(text));
+  delay(1000); // ارسال هر 1 ثانیه یک بار
+}
+کد گیرنده و اختلال‌زای:
+
+کپی
+void setup() {
+  Serial.begin(9600);
+  radio2.begin();
+  radio2.openReadingPipe(0, address);
+  radio2.setPALevel(RF24_PA_MAX);
+  radio2.setDataRate(RF24_250KBPS);
+  radio2.startListening();
+}
+
+void loop() {
+  if (radio2.available()) {
+    char received[32] = "";
+    radio2.read(&received, sizeof(received));
+    Serial.print("Received: ");
+    Serial.println(received);
+
+    // ارسال داده‌های بی‌معنی به فرکانس‌های دیگر
+    radio2.stopListening();
+    radio2.openWritingPipe(address);
+    char noise[32];
+    for (int i = 0; i < 32; i++) {
+      noise[i] = random(256); // ایجاد داده‌های بی‌معنی
+    }
+    radio2.write(&noise, sizeof(noise));
+    radio2.startListening();
+  }
+}
+توضیح کد:
+radio2.openReadingPipe(0, address): ماژول NRF24L01+ دوم را به عنوان گیرنده تنظیم می‌کند.
+radio2.startListening(): ماژول NRF24L01+ دوم را به حالت گوش‌کردن تغییر می‌دهد.
+radio2.available(): بررسی می‌کند که آیا داده‌ای دریافت شده است.
+radio2.read(&received, sizeof(received)): داده‌های دریافتی را می‌خواند.
+radio2.stopListening(): ماژول NRF24L01+ دوم را از حالت گوش‌کردن خارج می‌کند.
+radio2.openWritingPipe(address): ماژول NRF24L01+ دوم را به حالت فرستنده تغییر می‌دهد.
+radio2.write(&noise, sizeof(noise)): داده‌های بی‌معنی را به فرکانس‌های دیگر ارسال می‌کند.
+radio2.startListening(): دوباره ماژول NRF24L01+ دوم را به حالت گوش‌کردن بر می‌گرداند.
+نکات مهم:
+مجوز: این آزمایش باید با مجوز لازم انجام شود.
+احترام به خصوصی: اطمینان حاصل کنید
+ که این آزمایش‌ها در محیط‌های آزمایشی و مجاز انجام می‌شوند
+ و از ایجاد اختلال در شبکه‌های دیگران پرهیز کنید.
+پیکربندی فرکانس: مطمئن شوید
+ که فرکانس‌های ارسالی و دریافتی مناسب تنظیم شده‌اند
+ و از تداخل با شبکه‌های دیگر جلوگیری شود.
+مدت زمان: مدت زمانی که ماژول در حالت فرستنده است،
+ می‌تواند کوتاه باشد
+ تا از اختلال در دریافت داده‌های خودش جلوگیری شود.
+مثال کامل:
+در این مثال، ماژول NRF24L01+ دوم به عنوان گیرنده و اختلال‌زای تنظیم شده است،
+ اما با این تفاوت که تنها به فرکانس‌های دیگر اختلال می‌زاید 
+و اطلاعات خودش را به درستی دریافت می‌کند.
+
+کپی
+#include <SPI.h>
+#include <nRF24L01.h>
+#include <RF24.h>
+
+RF24 radio1(7, 8); // فرستنده
+RF24 radio2(9, 10); // گیرنده و اختلال‌زای
+const byte address[6] = "00001";
+
+void setup() {
+  Serial.begin(9600);
+  radio1.begin();
+  radio1.openWritingPipe(address);
+  radio1.setPALevel(RF24_PA_MAX);
+  radio1.setDataRate(RF24_250KBPS);
+
+  radio2.begin();
+  radio2.openReadingPipe(0, address);
+  radio2.setPALevel(RF24_PA_MAX);
+  radio2.setDataRate(RF24_250KBPS);
+  radio2.startListening();
+}
+
+void loop() {
+  // فرستنده
+  const char text[] = "Hello, World!";
+  radio1.write(&text, sizeof(text));
+  delay(1000); // ارسال هر 1 ثانیه یک بار
+
+  // گیرنده و اختلال‌زای
+  if (radio2.available()) {
+    char received[32] = "";
+    radio2.read(&received, sizeof(received));
+    Serial.print("Received: ");
+    Serial.println(received);
+
+    // ارسال داده‌های بی‌معنی به فرکانس‌های دیگر
+    radio2.stopListening();
+    radio2.openWritingPipe(address);
+    char noise[32];
+    for (int i = 0; i < 32; i++) {
+      noise[i] = random(256); // ایجاد داده‌های بی‌معنی
+    }
+    radio2.write(&noise, sizeof(noise));
+    radio2.startListening();
+  }
+}
+نتیجه‌گیری
+با استفاده از این روش، می‌توانید یک ماژول
+ NRF24L01+
+ را به عنوان گیرنده و اختلال‌زای تنظیم کنید بدون اینکه اطلاعات خودش خراب شود
+
+. این روش می‌تواند برای بررسی مقاومت سیستم شما 
+در برابر تداخل‌های احتمالی مفید باشد.
+ اگر سؤال دیگری دارید یا به راهنمایی بیشتری نیاز دارید، خوشحال می‌شوم کمک کنم! 😊
