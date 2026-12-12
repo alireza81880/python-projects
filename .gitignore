@@ -1,0 +1,61 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Build & distribution artifacts
+build/
+dist/
+*.egg-info/
+*.exe
+*.pkg
+*.pyz
+
+# Secrets & local config
+.env
+.env.*
+bot_in_python/config.py
+
+# Databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Large binary, media, model & document files
+*.mp4
+*.avi
+*.mov
+*.pdf
+*.joblib
+*.h5
+*.pkl
+*.pki
+
+# Large generated HTML plot outputs
+project/رابط/3d_plot.html
+project/رابط/space_vehicle_descent.html
+project/system_gozaresh/outputs/sales_chart.html
+
+# ML image datasets & large sample outputs
+class/پردازش تصویر/setdata/
+class/پردازش تصویر/Validation/
+class/پردازش تصویر/convert_to_png.png
+
+# Non-Python / empty folders
+Lesson/
+New folder/
+New folder (2)/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
