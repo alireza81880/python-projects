@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>سیستم رادار آنلاین</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #1a2a6c, #2c3e50);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+      width: 100%;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+    }
+    
+    .subtitle {
+      color: #0f0;
+      font-size: 1.2rem;
+    }
+    
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 30px;
+      max-width: 1400px;
+      width: 100%;
+    }
+    
+    .radar-section {
+      background: rgba(10, 20, 30, 0.7);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+      flex: 1;
+      min-width: 500px;
+    }
+    
+    #radarCanvas {
+      background: radial-gradient(circle, rgba(0, 30, 0, 0.3) 0%, rgba(0, 15, 0, 0.8) 100%);
+      border: 3px solid #0f0;
+      border-radius: 50%;
+      display: block;
+      margin: 0 auto;
+    }
+    
+    .info-panel {
+      background: rgba(0, 30, 0, 0.5);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      border: 1px solid #0f0;
+    }
+    
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 255, 0, 0.3);
+    }
+    
+    .info-label {
+      font-weight: bold;
+      color: #0f0;
+    }
+    
+    .info-value {
+      font-family: 'Courier New', monospace;
+      font-size: 1.2rem;
+    }
+    
+    .status {
+      text-align: center;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+    }
+    
+    .connected {
+      background: rgba(0, 100, 0, 0.5);
+      color: #0f0;
+    }
+    
+    .disconnected {
+      background: rgba(100, 0, 0, 0.5);
+      color: #f00;
+    }
+    
+    footer {
+      margin-top: 30px;
+      text-align: center;
+      color: #0a0;
+      font-size: 0.9rem;
+      padding: 10px;
+      width: 100%;
+    }
+    
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      
+      .radar-section {
+        min-width: 100%;
+      }
+      
+      h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>سیستم رادار اولتراسونیک</h1>
+    <div class="subtitle">نمایش زنده داده‌های سنسور به صورت رادار</div>
+  </header>
+  
+  <div class="container">
+    <div class="radar-section">
+      <canvas id="radarCanvas" width="500" height="500"></canvas>
+      
+      <div class="info-panel">
+        <div class="info-row">
+          <span class="info-label">زاویه کنونی:</span>
+          <span id="angleValue" class="info-value">0°</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">فاصله شناسایی شده:</span>
+          <span id="distanceValue" class="info-value">0 cm</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">وضعیت اتصال:</span>
+          <span id="connectionStatus" class="status connected">در حال اتصال...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <footer>
+    سیستم رادار هوشمند | طراحی شده با Arduino و Python
+  </footer>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    const socket = io("http://localhost:5000");
+    const canvas = document.getElementById("radarCanvas");
+    const ctx = canvas.getContext("2d");
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const maxDistance = 200; // حداکثر فاصله قابل نمایش (سانتی متر)
+    const scale = centerX / maxDistance; // مقیاس تبدیل فاصله به پیکسل
+    
+    let sweepAngle = 0; // زاویه خط اسکن
+    const historyPoints = []; // ذخیره نقاط شناسایی شده
+    
+    // عناصر اطلاعات
+    const angleElement = document.getElementById("angleValue");
+    const distanceElement = document.getElementById("distanceValue");
+    const statusElement = document.getElementById("connectionStatus");
+
+    // اتصال به سرور
+    socket.on("connect", () => {
+      statusElement.textContent = "متصل به سرور";
+      statusElement.className = "status connected";
+    });
+    
+    socket.on("disconnect", () => {
+      statusElement.textContent = "اتصال قطع شد";
+      statusElement.className = "status disconnected";
+    });
+    
+    socket.on("connect_error", (err) => {
+      statusElement.textContent = "خطا در اتصال: " + err.message;
+      statusElement.className = "status disconnected";
+    });
+    
+    // دریافت داده‌های رادار
+    socket.on("radar_data", (data) => {
+      angleElement.textContent = data.angle + "°";
+      distanceElement.textContent = data.distance.toFixed(1) + " cm";
+      
+      // ذخیره نقطه جدید در تاریخچه
+      historyPoints.push({
+        angle: data.angle,
+        distance: data.distance,
+        timestamp: Date.now()
+      });
+      
+      // حذف نقاط قدیمی (بیش از 10 ثانیه)
+      const now = Date.now();
+      while (historyPoints.length > 0 && now - historyPoints[0].timestamp > 10000) {
+        historyPoints.shift();
+      }
+    });
+
+    // تابع رسم پس‌زمینه رادار
+    function drawRadarBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // دایره‌های راهنما
+      ctx.strokeStyle = "rgba(0, 200, 0, 0.2)";
+      ctx.lineWidth = 1;
+      
+      for (let r = 50; r <= maxDistance; r += 50) {
+        const radius = r * scale;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        
+        // نمایش عدد فاصله
+        ctx.fillStyle = "rgba(0, 255, 0, 0.5)";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(r + "cm", centerX, centerY - radius + 20);
+      }
+      
+      // خطوط زاویه‌ای
+      ctx.strokeStyle = "rgba(0, 200, 0, 0.3)";
+      for (let angle = 0; angle < 360; angle += 30) {
+        const rad = (angle - 90) * Math.PI / 180;
+        const x = centerX + Math.cos(rad) * maxDistance * scale;
+        const y = centerY + Math.sin(rad) * maxDistance * scale;
+        
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        
+        // نمایش درجه
+        if (angle % 90 === 0) {
+          ctx.fillStyle = "rgba(0, 255, 0, 0.7)";
+          ctx.font = "16px Arial";
+          const textX = centerX + Math.cos(rad) * (maxDistance * scale + 20);
+          const textY = centerY + Math.sin(rad) * (maxDistance * scale + 20);
+          ctx.fillText(angle + "°", textX, textY);
+        }
+      }
+    }
+    
+    // تابع رسم خط اسکن
+    function drawSweepLine() {
+      const rad = (sweepAngle - 90) * Math.PI / 180;
+      const x = centerX + Math.cos(rad) * maxDistance * scale;
+      const y = centerY + Math.sin(rad) * maxDistance * scale;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = "rgba(0, 255, 0, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      
+      // حرکت خط اسکن
+      sweepAngle = (sweepAngle + 2) % 360;
+    }
+    
+    // تابع رسم نقاط شناسایی شده
+    function drawObjects() {
+      const now = Date.now();
+      
+      for (const point of historyPoints) {
+        // محاسبه مختصات
+        const rad = (point.angle - 90) * Math.PI / 180;
+        const radius = point.distance * scale;
+        const x = centerX + Math.cos(rad) * radius;
+        const y = centerY + Math.sin(rad) * radius;
+        
+        // محاسبه شفافیت بر اساس قدمت نقطه
+        const age = now - point.timestamp;
+        const alpha = Math.max(0, 1 - age / 10000);
+        
+        // رسم نقطه
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 255, 0, ${alpha})`;
+        ctx.fill();
+        
+        // رسم ردپا
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(0, 255, 0, ${alpha * 0.3})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+    
+    // تابع اصلی انیمیشن
+    function animate() {
+      drawRadarBackground();
+      drawSweepLine();
+      drawObjects();
+      requestAnimationFrame(animate);
+    }
+    
+    // شروع انیمیشن
+    animate();
+    
+    // تنظیمات اولیه کانواس
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#0f0";
+    ctx.fillStyle = "#0f0";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+  </script>
+</body>
+</html>
