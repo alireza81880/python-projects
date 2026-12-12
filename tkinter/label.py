@@ -1,0 +1,10 @@
+from tkinter import *
+window=Tk()
+window.title("secend")
+Label(window,text="helloword",font="Tahoma").pack()
+Label(window,text="helloword",font=("Tahoma",20)).pack()
+Label(window,text="helloword",fg="red",bg="blue").pack()
+Label(window,text="helloword").pack()
+Label(window,text="helloword").pack()
+window.geometry("400x400")
+window.mainloop()

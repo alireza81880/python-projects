@@ -1,0 +1,16 @@
+from tkinter import *
+def sing():
+    greetinglabel.config(text="welcome mr/mrs  {} ".format(first_name.get()))
+window=Tk()
+window.title("input")
+Label(window,text="first name").pack()
+first_name=Entry(window)
+first_name.pack()
+Label(window,text="last name").pack()
+#last_name=Entry(window)
+#last_name.pack()
+Button(window,text="sing",command=sing).pack()
+greetinglabel=Label(window,text="")
+greetinglabel.pack()
+window.geometry("400x400")
+window.mainloop()
